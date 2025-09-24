@@ -1,0 +1,45 @@
+# ==============================================================================
+# rtstruct_mapping.yaml — Structure name normalization and laterality handling
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# mapping
+# ------------------------------------------------------------------------------
+# Maps canonical structure names (keys) to a list of possible substrings
+# found in RTSTRUCT filenames. Matching is case-insensitive and accent-insensitive.
+#
+# Example:
+# If an RTSTRUCT file is named "cristallin_D.nii.gz", it will be mapped to:
+#   canonical = lens
+#   laterality = R (since "_D" → droite → right)
+
+mapping:
+  brain: [brain]
+  brain-ptv: [brainptv, brain-ptv]
+  brainstem: [brainstem, tronccerebral, tronc]
+  chiasm: [chiasm]
+  opticalnerve: [optique, optic]
+  eye: [oeil, eye]
+  cochlea: [cochle]
+  lens: [lens, cristallin, cristalin]
+  medulla: [medulla, bulbe, moelle, moele, medula]
+  pituitary: [pituit, hypophys]
+  external: [extern]
+  block: [block, bloc, blok]
+  gtv: [gtv]
+  ptv: [ptv]
+  hippocampus: [hippo]
+
+# ------------------------------------------------------------------------------
+# laterality
+# ------------------------------------------------------------------------------
+# List of structures that can have left/right variants.
+# If one of these is detected in a filename, a "_L" or "_R" suffix will be added
+# based on the detected laterality (e.g., "_gauche", "_left", "_droite", "_right").
+
+laterality:
+  - opticalnerve
+  - eye
+  - cochlea
+  - lens
+  - hippocampus

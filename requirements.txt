@@ -1,0 +1,25 @@
+# Core
+numpy
+pandas
+matplotlib
+scipy
+scikit-image
+nibabel
+pydicom
+pyyaml
+unidecode
+
+
+# Preprocessing
+SimpleITK
+
+# Registration
+antspyx
+
+# Postprocessing / DVH
+platipy
+
+# Optional for nice logs
+rich
+tqdm
+

@@ -1,0 +1,183 @@
+# ==============================================================================
+# config.yaml — Main configuration file for the TractoBrainRT pipeline
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Directory paths
+# ------------------------------------------------------------------------------
+
+paths:
+  raw_dicom: "data/raw"                         # Raw DICOM input (unstructured)
+  sorted_dicom: "data/sorted_dicom"             # DICOM sorted into CT / RTDOSE / RTSTRUCT
+  nifti: "data/nifti"                           # Converted NIfTI files
+  logs: "logs"                                  # Logging folder (execution logs)
+  intermediate: "data/intermediate"             # Temporary files (registration, masks, etc.)
+  results: "results"                            # Final pipeline outputs per patient
+
+  # Atlas and reference masks
+  atlas_dir: "data/atlas"
+  atlas_image: "data/atlas/icbm.nii"            # Non skull-stripped reference image
+  ss_atlas: "data/atlas/ss_icbm.nii"            # Skull-stripped atlas for registration
+  cortex_mask: "data/atlas/cortex_mask.nii"  # Optional cortical mask
+  atlas_wmt: "data/WMT_atlas_masks"             # WMT masks in atlas space
+
+  # External tools
+  dcm2niix: "dcm2niix"                           # Path to dcm2niix binary
+
+# ------------------------------------------------------------------------------
+# Pipeline step activation
+# ------------------------------------------------------------------------------
+
+pipeline:
+  do_sort: true                      # Sort DICOM files by modality
+  do_convert_ct: true               # Convert CT DICOM to NIfTI
+  do_convert_dose: true             # Convert RTDOSE DICOM to NIfTI
+  do_convert_rtstruct: true         # Convert RTSTRUCT DICOM to NIfTI masks
+  rename_rtstruct: true             # Standardize RTSTRUCT filenames
+  filter_rtstruct: true             # Filter RTSTRUCT to selected structures
+
+  do_affine_preprocessing: true     # Affine registration (CT to atlas)
+
+  do_syn_forward: true              # SyN registration (CT to atlas)
+  do_syn_inverse: true              # Inverse WMT → patient registration
+
+  do_warp_dose: true                # Warp dose map to atlas space
+  do_warp_rtss: true                # Warp RTSTRUCT masks to atlas space
+
+  do_wmt_subtraction: true          # Subtract PTV from WMT masks
+  do_dvh_analysis: true             # Compute DVH metrics
+
+
+# ------------------------------------------------------------------------------
+# Affine preprocessing parameters
+# ------------------------------------------------------------------------------
+
+preprocessing:
+  reference_modality: "CT"
+  reorient: true                    # Reorient CT and mask to RAI
+  resample_spacing: [1.0, 1.0, 1.0] # Target voxel spacing (mm)
+  resample_interpolation: "linear" # Interpolation method for CT resampling
+  bias_correction_modalities: []   # Modalities to apply N4 bias correction to
+  zscore_modalities: ["CT"]        # Modalities to normalize with z-score
+  scaling_factor_zscore: 1         # Optional scaling after normalization
+  do_affine_registration: true
+  type_of_transform_affine: "Affine"
+  overwrite: true
+
+# ------------------------------------------------------------------------------
+# Interpolation settings for each modality
+# ------------------------------------------------------------------------------
+
+interpolation:
+  ct: "bSpline"
+  dose: "bSpline"
+  rtstruct: "genericLabel"
+  wmt: "genericLabel"
+
+# ------------------------------------------------------------------------------
+# RTSTRUCT handling
+# ------------------------------------------------------------------------------
+
+rtstruct:
+  brain_mask_name: "brain.nii.gz"                      # Required for skull-stripping
+  mapping_file: "config/rtstruct_mapping.yaml"         # Structure mapping config
+  selected_structures:                                 # RTSTRUCTs to keep for analysis
+    - chiasm
+    - brain
+    - brainstem
+    - eye_L
+    - eye_R
+    - cochlea_L
+    - cochlea_R
+    - opticalnerve_L
+    - opticalnerve_R
+    - lens_L
+    - lens_R
+    - medulla
+    - pituitary
+    - external
+    - hippocampus_L
+    - hippocampus_R
+    - ptv
+
+# ------------------------------------------------------------------------------
+# SyN registration (nonlinear)
+# ------------------------------------------------------------------------------
+
+syn_registration:
+  type_of_transform: "SyN"
+  overwrite: true
+
+# ------------------------------------------------------------------------------
+# File suffixes used to find registration outputs
+# ------------------------------------------------------------------------------
+
+suffixes:
+  affine_ct: "CT_affine_masked_atlas.nii.gz"
+  affine_mat: "affine.mat"
+  syn_ct: "CT_syn.nii.gz"
+  syn_warp: "CT1Warp.nii.gz"
+  syn_invwarp: "CT1InverseWarp.nii.gz"
+  syn_affine: "CT0GenericAffine.mat"
+
+# ------------------------------------------------------------------------------
+# Final output filenames (auto-formatted using {pid})
+# ------------------------------------------------------------------------------
+
+filenames:
+  ct: "CT_in_atlas_{pid}.nii.gz"
+  dose: "dose_in_atlas_{pid}.nii.gz"
+  wmt: "RTSTRUCT_WMT_{pid}.dcm"
+  dvh_excel: "DVH_warpedDose_WMTminusPTV_{pid}.xlsx"
+  dvh_png: "DVH_warpedDose_WMTminusPTV_{pid}.png"
+
+# ------------------------------------------------------------------------------
+# WMT masks (white matter tracts in atlas space)
+# ------------------------------------------------------------------------------
+
+wmt_processing:
+  wmt_dir: "data/WMT_atlas_masks"
+  wmt_names:                     # WMTs to include in analysis
+    - AF_L
+    - AF_R
+    - Cingulum_L
+    - Cingulum_R
+    - Corpus_Callosum
+    - CspT_L
+    - CspT_R
+    - CstrT_L
+    - CstrT_R
+    - FAT_L
+    - FAT_R
+    - Fornix_L
+    - Fornix_R
+    - IFOF_L
+    - IFOF_R
+    - ILF_L
+    - ILF_R
+    - MLF_L
+    - MLF_R
+    - Optic_Radiation_L
+    - Optic_Radiation_R
+    - SLF_L
+    - SLF_R
+    - Thalamic_Radiation_L
+    - Thalamic_Radiation_R
+    - UF_L
+    - UF_R
+  ptv_filename: "PTV1_temporale_G.nii.gz"
+  overwrite: true
+
+# ------------------------------------------------------------------------------
+# DVH (dose-volume histogram) settings
+# ------------------------------------------------------------------------------
+
+dvh:
+  do_dvh_rtstruct: true              # DVH on native RTSTRUCT (patient space)
+  do_dvh_rtstruct_warped: true       # DVH on warped RTSTRUCT (atlas space)
+  do_dvh_wmt: true                   # DVH on warped WMT minus PTV
+  d_values: [0, 10, 50, 95, 100]     # D% thresholds (Gy)
+  d_cc_values: [0.035, 0.2, 0.5]     # D% thresholds in absolute volume (cc)
+  v_values: [1, 5, 10, 20]           # Vx = % volume receiving x% of max dose
+  overwrite: true
+  save_plot: true

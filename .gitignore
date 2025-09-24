@@ -1,0 +1,18 @@
+# Artefacts Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv*/
+env*/
+
+# Fichiers temporaires
+*.tmp
+*.bak
+*.swp
+*.csv~
+*~ 
+
+# OS
+.DS_Store
+Thumbs.db
